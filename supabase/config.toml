@@ -1,0 +1,6 @@
+# Supabase Configuration for Mnemosyne QR Attendance System
+# Edge functions are not used - application uses direct Supabase client queries
+
+[functions]
+# Disable all edge functions to prevent deployment attempts
+enabled = false

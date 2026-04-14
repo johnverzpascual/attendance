@@ -1,0 +1,270 @@
+╔══════════════════════════════════════════════════════════════════════════════╗
+║                    MNEMOSYNE LEAVE MANAGEMENT SYSTEM                         ║
+║                          QUICK REFERENCE CARD                                ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+📋 WORKFLOW OVERVIEW
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  PAID LEAVE                              UNPAID LEAVE
+  ┌─────────────────┐                    ┌─────────────────┐
+  │ Balance: 12     │                    │ Balance: 0      │
+  │ Request: 3 days │                    │ Request: 2 days │
+  └────────┬────────┘                    └────────┬────────┘
+           │                                      │
+           ▼                                      ▼
+  ┌─────────────────┐                    ┌─────────────────┐
+  │ Admin Approves  │                    │ Admin Approves  │
+  └────────┬────────┘                    └────────┬────────┘
+           │                                      │
+           ▼                                      ▼
+  ┌─────────────────┐                    ┌─────────────────┐
+  │ Balance: 9      │                    │ Balance: 0      │
+  │ Status: PAID    │                    │ Status: ABSENT  │
+  │ Hours: 24       │                    │ Hours: 0        │
+  └─────────────────┘                    └─────────────────┘
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🗄️  DATABASE FILES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  📄 /LEAVE_MANAGEMENT_SCHEMA.sql
+     → Complete database schema with stored procedures
+     → Run this FIRST in Supabase SQL Editor
+
+  📄 /LEAVE_MANAGEMENT_IMPLEMENTATION_GUIDE.md
+     → Full documentation with examples and testing
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+💻 CODE FILES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  📄 /src/services/leaveManagementService.ts
+     → TypeScript service for all leave operations
+     → Import: import { LeaveManagementService } from '../services/...'
+
+  📄 /src/examples/EmployeeLeaveRequestForm.tsx
+     → Ready-to-use employee form with balance checking
+
+  📄 /src/examples/AdminLeaveApprovalPanel.tsx
+     → Ready-to-use admin approval interface
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+⚡ QUICK START
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  STEP 1: Run SQL Schema
+  ─────────────────────────────────────────────────────────────────────────
+  1. Open Supabase Dashboard → SQL Editor
+  2. Copy contents of /LEAVE_MANAGEMENT_SCHEMA.sql
+  3. Paste and click "Run"
+  4. Verify: "Leave Management System Database Schema Created Successfully!"
+
+  STEP 2: Test Employee Submission
+  ─────────────────────────────────────────────────────────────────────────
+  import { LeaveManagementService } from '../services/leaveManagementService';
+  
+  const result = await LeaveManagementService.submitLeaveRequest({
+    employee_number: 'EMP001',
+    leave_type: 'vacation_leave',
+    start_date: '2026-05-01',
+    end_date: '2026-05-03',
+    reason: 'Family vacation'
+  });
+
+  STEP 3: Test Admin Approval
+  ─────────────────────────────────────────────────────────────────────────
+  const result = await LeaveManagementService.approveLeaveRequest(
+    requestId,
+    'Admin Name'
+  );
+  // Automatically handles paid/unpaid logic!
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🔧 KEY API METHODS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  Get Balance
+  ─────────────────────────────────────────────────────────────────────────
+  await LeaveManagementService.getEmployeeBalance('EMP001')
+  → { success: true, balance: 12 }
+
+  Check Eligibility
+  ─────────────────────────────────────────────────────────────────────────
+  await LeaveManagementService.canSubmitLeave('EMP001', 5)
+  → { can_submit: true, will_be_paid: true, paid_days: 5, ... }
+
+  Submit Request
+  ─────────────────────────────────────────────────────────────────────────
+  await LeaveManagementService.submitLeaveRequest({ ... })
+  → { success: true, data: {...}, warning?: "..." }
+
+  Approve Request
+  ─────────────────────────────────────────────────────────────────────────
+  await LeaveManagementService.approveLeaveRequest(id, approver)
+  → { success: true, is_paid: true, days_deducted: 3, new_balance: 9 }
+
+  Reject Request
+  ─────────────────────────────────────────────────────────────────────────
+  await LeaveManagementService.rejectLeaveRequest(id, rejector, reason)
+  → { success: true, message: "..." }
+
+  Calculate Business Days
+  ─────────────────────────────────────────────────────────────────────────
+  LeaveManagementService.calculateBusinessDays('2026-05-01', '2026-05-05')
+  → 3 (excludes weekends)
+
+  Get Leave Requests
+  ─────────────────────────────────────────────────────────────────────────
+  await LeaveManagementService.getLeaveRequests({ status: 'pending' })
+  → { success: true, data: [...] }
+
+  Reset Annual Balances
+  ─────────────────────────────────────────────────────────────────────────
+  await LeaveManagementService.resetAnnualBalances()
+  → { success: true, employees_updated: 50 }
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📊 DATABASE TABLES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  employees (modified)
+  ├── leave_balance INTEGER                     ← NEW: 12 days per employee
+
+  leave_requests (new)
+  ├── id UUID
+  ├── employee_number → employees
+  ├── leave_type VARCHAR
+  ├── start_date DATE
+  ├── end_date DATE
+  ├── total_days INTEGER
+  ├── status VARCHAR ['pending', 'approved', 'rejected']
+  ├── is_paid BOOLEAN                           ← Paid or unpaid
+  └── approved_by VARCHAR
+
+  leave_balance_history (new)
+  ├── id UUID
+  ├── employee_number → employees
+  ├── leave_request_id → leave_requests
+  ├── change_amount INTEGER
+  ├── balance_before INTEGER
+  ├── balance_after INTEGER
+  └── change_type VARCHAR                       ← Audit trail
+
+  attendance_records (modified)
+  ├── leave_request_id UUID → leave_requests   ← NEW: Links to leave
+  └── is_paid_leave BOOLEAN                     ← NEW: Paid or unpaid
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🎯 BUSINESS RULES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ✅ Every employee gets 12 paid days per year
+  ✅ Employees can ALWAYS submit requests (even with 0 balance)
+  ✅ If balance ≥ requested days → PAID LEAVE
+  ✅ If balance < requested days → UNPAID LEAVE (marked as ABSENT)
+  ✅ Paid leave deducts from balance
+  ✅ Unpaid leave does NOT deduct (balance stays at 0)
+  ✅ Weekends excluded from calculations
+  ✅ Attendance records auto-created on approval
+  ✅ Full audit trail in balance_history
+  ✅ Admin or Super Admin can approve
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🧪 TEST SCENARIOS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  Scenario 1: Normal Paid Leave
+  ─────────────────────────────────────────────────────────────────────────
+  Employee: 12 days → Request 3 days → Approve
+  Result: Balance = 9, Status = PAID_LEAVE, Hours = 24
+
+  Scenario 2: Exhausted Balance
+  ─────────────────────────────────────────────────────────────────────────
+  Employee: 0 days → Request 2 days → Approve
+  Result: Balance = 0, Status = ABSENT, Hours = 0
+
+  Scenario 3: Partial Balance (Future Enhancement)
+  ─────────────────────────────────────────────────────────────────────────
+  Employee: 2 days → Request 5 days → Approve
+  Result: First 2 days PAID, last 3 days ABSENT
+  Note: Current implementation treats as fully paid or fully unpaid
+
+  Scenario 4: Rejection
+  ─────────────────────────────────────────────────────────────────────────
+  Employee: Any balance → Request → Reject with reason
+  Result: No balance change, status = rejected
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🔒 SECURITY
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  Row Level Security (RLS) policies included:
+  
+  ✅ Employees can view only their own requests
+  ✅ Admins can view all requests
+  ✅ Super Admins can view all requests
+  ✅ Balance history protected by RLS
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📈 REPORTING QUERIES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  View: employee_leave_summary
+  ─────────────────────────────────────────────────────────────────────────
+  SELECT * FROM employee_leave_summary;
+  
+  Shows per employee:
+  - Current balance
+  - Pending requests count
+  - Approved paid count
+  - Approved unpaid count
+  - Total paid days taken
+  - Total unpaid days taken
+
+  Low Balance Alert
+  ─────────────────────────────────────────────────────────────────────────
+  SELECT employee_number, full_name, leave_balance
+  FROM employees
+  WHERE leave_balance < 3;
+
+  Annual Reset
+  ─────────────────────────────────────────────────────────────────────────
+  SELECT reset_annual_leave_balances();
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+✅ VERIFICATION CHECKLIST
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  Before Going Live:
+  
+  □ SQL schema executed successfully
+  □ All employees have leave_balance = 12
+  □ Foreign keys established
+  □ Stored procedures exist (approve_leave_request, etc.)
+  □ Views created (employee_leave_summary)
+  □ Test: Submit paid leave request
+  □ Test: Approve paid leave (balance deducts)
+  □ Test: Submit unpaid leave (balance = 0)
+  □ Test: Approve unpaid leave (marked as ABSENT)
+  □ Test: Rejection workflow
+  □ Verify attendance_records created correctly
+  □ Verify leave_balance_history logs changes
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🚀 READY TO DEPLOY
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  Your leave management system is production-ready with:
+  
+  ✅ Automatic paid/unpaid detection
+  ✅ Balance tracking with full audit trail
+  ✅ One-click approval workflow
+  ✅ Real-time balance warnings
+  ✅ Admin-friendly interface
+  ✅ Database-driven business logic
+  ✅ Comprehensive reporting
+
+  🎉 Start by running the SQL schema, then integrate the TypeScript service!
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

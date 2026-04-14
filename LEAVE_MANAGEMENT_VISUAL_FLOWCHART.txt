@@ -1,0 +1,344 @@
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                  MNEMOSYNE LEAVE MANAGEMENT WORKFLOW                        │
+│                         VISUAL FLOWCHART                                    │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+═══════════════════════════════════════════════════════════════════════════════
+📋 COMPLETE WORKFLOW DIAGRAM
+═══════════════════════════════════════════════════════════════════════════════
+
+                              ┌──────────────────┐
+                              │  EMPLOYEE PORTAL │
+                              └────────┬─────────┘
+                                       │
+                                       ▼
+                          ┌────────────────────────┐
+                          │ Check Leave Balance    │
+                          │ Current: 12 days       │
+                          └────────┬───────────────┘
+                                   │
+                                   ▼
+                          ┌────────────────────────┐
+                          │ Select Leave Dates     │
+                          │ System calculates:     │
+                          │ • Business days only   │
+                          │ • Excludes weekends    │
+                          └────────┬───────────────┘
+                                   │
+                                   ▼
+                 ┌─────────────────────────────────────┐
+                 │   BALANCE CHECK (Real-time)         │
+                 └─────────────────┬───────────────────┘
+                                   │
+                    ┌──────────────┴──────────────┐
+                    │                             │
+                    ▼                             ▼
+        ┌────────────────────┐      ┌─────────────────────────┐
+        │  Balance ≥ Days    │      │   Balance < Days        │
+        │  Requested         │      │   Requested             │
+        └─────────┬──────────┘      └──────────┬──────────────┘
+                  │                             │
+                  ▼                             ▼
+        ┌────────────────────┐      ┌─────────────────────────┐
+        │ ✅ GREEN INDICATOR │      │ ⚠️ AMBER WARNING        │
+        │ "Will be PAID"     │      │ "Will be UNPAID"        │
+        │                    │      │ (if balance = 0)        │
+        └─────────┬──────────┘      └──────────┬──────────────┘
+                  │                             │
+                  └──────────────┬──────────────┘
+                                 │
+                                 ▼
+                        ┌────────────────────┐
+                        │ Submit Request     │
+                        │ Status: PENDING    │
+                        └─────────┬──────────┘
+                                  │
+                                  ▼
+                        ┌────────────────────┐
+                        │  ADMIN PORTAL      │
+                        └─────────┬──────────┘
+                                  │
+                                  ▼
+                    ┌─────────────────────────────┐
+                    │ Review Pending Requests     │
+                    │ • Employee details          │
+                    │ • Leave dates & reason      │
+                    │ • Balance status indicator  │
+                    └─────────┬───────────────────┘
+                              │
+              ┌───────────────┴────────────────┐
+              │                                │
+              ▼                                ▼
+    ┌──────────────────┐           ┌──────────────────────┐
+    │  APPROVE         │           │  REJECT              │
+    └────────┬─────────┘           └──────────┬───────────┘
+             │                                 │
+             ▼                                 ▼
+    ┌──────────────────┐           ┌──────────────────────┐
+    │ Check Balance    │           │ Provide Reason       │
+    └────────┬─────────┘           └──────────┬───────────┘
+             │                                 │
+    ┌────────┴────────┐                       ▼
+    │                 │              ┌──────────────────────┐
+    ▼                 ▼              │ Update Status:       │
+┌─────────┐     ┌─────────┐         │ REJECTED             │
+│Balance  │     │Balance  │         │ No balance change    │
+│   ≥     │     │   <     │         └──────────┬───────────┘
+│ Days    │     │ Days    │                    │
+└────┬────┘     └────┬────┘                    │
+     │               │                         │
+     ▼               ▼                         │
+┌─────────┐     ┌─────────┐                   │
+│  PAID   │     │ UNPAID  │                   │
+│  LEAVE  │     │ (ABSENT)│                   │
+└────┬────┘     └────┬────┘                   │
+     │               │                         │
+     │               │                         │
+     ▼               ▼                         ▼
+┌──────────────────────────────────────────────────────────┐
+│           DATABASE STORED PROCEDURE                      │
+│      approve_leave_request() or reject_leave_request()   │
+└─────────────────────┬────────────────────────────────────┘
+                      │
+                      ▼
+         ┌────────────────────────────┐
+         │  APPROVAL PROCESSING        │
+         └────────────────────────────┘
+                      │
+         ┌────────────┴────────────┐
+         │                         │
+         ▼                         ▼
+┌─────────────────┐      ┌──────────────────┐
+│  PAID LEAVE     │      │  UNPAID LEAVE    │
+│  PROCESSING     │      │  PROCESSING      │
+└────────┬────────┘      └────────┬─────────┘
+         │                        │
+         ▼                        ▼
+┌─────────────────┐      ┌──────────────────┐
+│ ✅ Deduct Days  │      │ ⚠️ No Deduction  │
+│ New: 12 - 3 = 9 │      │ Stays: 0         │
+└────────┬────────┘      └────────┬─────────┘
+         │                        │
+         ▼                        ▼
+┌─────────────────┐      ┌──────────────────┐
+│ Update Request  │      │ Update Request   │
+│ status=approved │      │ status=approved  │
+│ is_paid=true    │      │ is_paid=false    │
+└────────┬────────┘      └────────┬─────────┘
+         │                        │
+         ▼                        ▼
+┌─────────────────┐      ┌──────────────────┐
+│ Log to History  │      │ Log to History   │
+│ change=-3       │      │ change=0         │
+│ type=paid       │      │ type=unpaid      │
+└────────┬────────┘      └────────┬─────────┘
+         │                        │
+         └────────────┬───────────┘
+                      │
+                      ▼
+         ┌────────────────────────────┐
+         │  CREATE ATTENDANCE RECORDS │
+         │  (for each day in range)   │
+         └────────┬───────────────────┘
+                  │
+     ┌────────────┴────────────┐
+     │                         │
+     ▼                         ▼
+┌──────────────────┐  ┌──────────────────────┐
+│ PAID_LEAVE       │  │ ABSENT               │
+│ Status: PAID     │  │ Status: UNPAID       │
+│ Hours: 8 per day │  │ Hours: 0 per day     │
+│ Link to request  │  │ Link to request      │
+└──────────────────┘  └──────────────────────┘
+
+═══════════════════════════════════════════════════════════════════════════════
+🎯 DECISION TREE
+═══════════════════════════════════════════════════════════════════════════════
+
+                        Employee Submits Request
+                                   │
+                                   ▼
+                          Is Balance Sufficient?
+                                   │
+                    ┌──────────────┴──────────────┐
+                    │                             │
+                   YES                           NO
+                    │                             │
+                    ▼                             ▼
+            Show: "Will be PAID"      Show: "Will be UNPAID"
+                    │                             │
+                    └──────────────┬──────────────┘
+                                   │
+                                   ▼
+                        Request Status: PENDING
+                                   │
+                                   ▼
+                          Admin Reviews Request
+                                   │
+                    ┌──────────────┴──────────────┐
+                    │                             │
+                 APPROVE                       REJECT
+                    │                             │
+                    ▼                             ▼
+            Is Balance Sufficient?       Update: status=rejected
+                    │                    No balance changes
+     ┌──────────────┴──────────────┐    Send notification
+     │                             │
+    YES                           NO
+     │                             │
+     ▼                             ▼
+PAID LEAVE                    UNPAID LEAVE
+     │                             │
+     ▼                             ▼
+Deduct from balance          Balance unchanged
+Balance: 12 → 9              Balance: 0 → 0
+     │                             │
+     ▼                             ▼
+Create Attendance:           Create Attendance:
+• Status: PAID_LEAVE        • Status: ABSENT
+• Hours: 8/day              • Hours: 0/day
+• is_paid: true             • is_paid: false
+     │                             │
+     └──────────────┬──────────────┘
+                    │
+                    ▼
+            Notify Employee
+            Update Complete
+
+═══════════════════════════════════════════════════════════════════════════════
+📊 DATA FLOW
+═══════════════════════════════════════════════════════════════════════════════
+
+┌─────────────────────┐
+│   EMPLOYEES TABLE   │
+│  ┌───────────────┐  │      ┌────────────────────────┐
+│  │ employee_num  │◄─┼──────┤  LEAVE_REQUESTS        │
+│  │ full_name     │  │      │  • employee_number     │
+│  │ leave_balance │  │      │  • start/end date      │
+│  └───────────────┘  │      │  • total_days          │
+└─────────────────────┘      │  • status              │
+           │                 │  • is_paid             │
+           │                 └────────┬───────────────┘
+           │                          │
+           │                          │ Links to
+           │                          ▼
+           │                 ┌────────────────────────┐
+           │                 │  ATTENDANCE_RECORDS    │
+           │                 │  • employee_number     │
+           │                 │  • attendance_date     │
+           │                 │  • attendance_status   │
+           │                 │  • hours_worked        │
+           │                 │  • leave_request_id ◄──┤
+           │                 │  • is_paid_leave       │
+           │                 └────────────────────────┘
+           │
+           │ Audit Trail
+           ▼
+┌─────────────────────────┐
+│ LEAVE_BALANCE_HISTORY   │
+│  • employee_number      │
+│  • change_amount        │
+│  • balance_before       │
+│  • balance_after        │
+│  • change_type          │
+│  • leave_request_id     │
+└─────────────────────────┘
+
+═══════════════════════════════════════════════════════════════════════════════
+🔢 CALCULATION EXAMPLES
+═══════════════════════════════════════════════════════════════════════════════
+
+Example 1: Full Paid Leave
+──────────────────────────────────────────────────────────────────────────────
+Initial Balance:     12 days
+Requested Days:       3 days
+Calculation:         12 ≥ 3 ✓
+Result:              PAID LEAVE
+Final Balance:        9 days
+Attendance Records:   3 × PAID_LEAVE (8 hours each)
+
+Example 2: Zero Balance (Unpaid)
+──────────────────────────────────────────────────────────────────────────────
+Initial Balance:      0 days
+Requested Days:       2 days
+Calculation:          0 < 2 ✗
+Result:              UNPAID LEAVE (ABSENT)
+Final Balance:        0 days (unchanged)
+Attendance Records:   2 × ABSENT (0 hours each)
+
+Example 3: Partial Balance (Current Implementation)
+──────────────────────────────────────────────────────────────────────────────
+Initial Balance:      2 days
+Requested Days:       5 days
+Calculation:          2 < 5 ✗
+Result:              UNPAID LEAVE (system treats as all-or-nothing)
+Final Balance:        2 days (unchanged)
+Attendance Records:   5 × ABSENT (0 hours each)
+
+Note: To implement partial paid/unpaid, modify the stored procedure to:
+1. Create 2 PAID_LEAVE records (deduct 2 days)
+2. Create 3 ABSENT records (no deduction)
+3. Final balance: 0 days
+
+═══════════════════════════════════════════════════════════════════════════════
+🔄 STATE TRANSITIONS
+═══════════════════════════════════════════════════════════════════════════════
+
+Leave Request States:
+──────────────────────────────────────────────────────────────────────────────
+
+    PENDING ──────┬────────► APPROVED ──────► [Attendance Created]
+                  │               │
+                  │               └────────► is_paid: true/false
+                  │
+                  └────────► REJECTED ─────► [No Changes]
+
+Balance States:
+──────────────────────────────────────────────────────────────────────────────
+
+    12 days ──[Paid Approval]──► 9 days ──[Paid Approval]──► 6 days
+       │
+       └──[Unpaid Approval]──► 12 days (unchanged)
+       
+     0 days ──[Any Approval]──► 0 days (always stays 0)
+
+═══════════════════════════════════════════════════════════════════════════════
+✨ KEY FEATURES VISUALIZED
+═══════════════════════════════════════════════════════════════════════════════
+
+Real-time Balance Check
+┌──────────────────────────────────────────────────────────────────────────┐
+│  Employee selects dates...                                               │
+│  ⏱️ System calculates: 5 business days (Mon-Fri, excludes weekend)       │
+│                                                                           │
+│  ┌────────────────────────────────────────────────────────────────┐     │
+│  │  Current Balance: 3 days                                       │     │
+│  │  Requested: 5 days                                             │     │
+│  │                                                                 │     │
+│  │  ⚠️ WARNING: Insufficient Balance                              │     │
+│  │  • 3 days will be PAID                                         │     │
+│  │  • 2 days will be UNPAID (Absent)                             │     │
+│  └────────────────────────────────────────────────────────────────┘     │
+└──────────────────────────────────────────────────────────────────────────┘
+
+Admin Approval View
+┌──────────────────────────────────────────────────────────────────────────┐
+│  📋 Leave Request: John Doe (EMP001)                                     │
+│  📅 May 1-5, 2026 (5 business days)                                      │
+│  📝 Reason: Family vacation                                              │
+│                                                                           │
+│  ┌────────────────────────────────────────────────────────────────┐     │
+│  │  ⚠️ INSUFFICIENT BALANCE                                       │     │
+│  │  Current: 3 days | Requested: 5 days | Shortage: 2 days      │     │
+│  │  If approved, will be marked as UNPAID LEAVE (Absent)         │     │
+│  └────────────────────────────────────────────────────────────────┘     │
+│                                                                           │
+│  [Approve as Unpaid]  [Reject]                                           │
+└──────────────────────────────────────────────────────────────────────────┘
+
+═══════════════════════════════════════════════════════════════════════════════
+
+🎉 Your visual workflow guide is complete! Use this to understand the complete
+   leave management system flow from employee request to final attendance records.
+
+═══════════════════════════════════════════════════════════════════════════════

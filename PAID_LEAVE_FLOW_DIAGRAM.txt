@@ -1,0 +1,216 @@
+# 📊 PAID LEAVE SCHEDULE FLOW DIAGRAM
+
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                        PAID LEAVE APPROVAL FLOW                              │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+STEP 1: EMPLOYEE SUBMITS REQUEST
+┌──────────────┐
+│  Employee    │ Submits leave request for Apr 15-17 (3 days)
+│  Portal      │ ─────────────────────────────────────────────┐
+└──────────────┘                                               │
+                                                               ▼
+                                                    ┌─────────────────────┐
+                                                    │ Leave Request DB    │
+                                                    │ Status: pending     │
+                                                    │ Days: 3             │
+                                                    └─────────────────────┘
+
+
+STEP 2: ADMIN REVIEWS & APPROVES
+┌──────────────┐
+│    Admin     │ Clicks "Approve" button
+│   Portal     │ ─────────────────────────────────────────────┐
+└──────────────┘                                               │
+                                                               ▼
+                                              ┌──────────────────────────────┐
+                                              │ Backend Processes Approval   │
+                                              │ PUT /leave-requests/:id      │
+                                              └──────────────────────────────┘
+                                                               │
+                            ┌──────────────────────────────────┼──────────────────────────────────┐
+                            ▼                                  ▼                                  ▼
+                ┌─────────────────────┐          ┌─────────────────────┐          ┌────────────────────────┐
+                │  CREATES            │          │  CREATES            │          │  UPDATES               │
+                │  Attendance         │          │  Schedule Entries   │          │  Leave Balance         │
+                │  Records            │          │  🆕 NEW!            │          │                        │
+                └─────────────────────┘          └─────────────────────┘          └────────────────────────┘
+                         │                                    │                             │
+                         │                                    │                             │
+        ┌────────────────┴────────────────┐   ┌──────────────┴───────────────┐            │
+        ▼                 ▼               ▼   ▼              ▼                ▼            ▼
+    Apr 15            Apr 16          Apr 17 Apr 15      Apr 16          Apr 17      12 → 9 days
+    ┌─────────┐      ┌─────────┐    ┌─────────┐ ┌────────┐  ┌────────┐  ┌────────┐
+    │PAID_LV  │      │PAID_LV  │    │PAID_LV  │ │is_paid_│  │is_paid_│  │is_paid_│
+    │8 hours  │      │8 hours  │    │8 hours  │ │leave:  │  │leave:  │  │leave:  │
+    │         │      │         │    │         │ │true    │  │true    │  │true    │
+    └─────────┘      └─────────┘    └─────────┘ └────────┘  └────────┘  └────────┘
+    
+    Stored in KV:                    Stored in KV:
+    attendance:EMP-001:...           schedule:EMP-001:2026-04-15
+                                     schedule:EMP-001:2026-04-16
+                                     schedule:EMP-001:2026-04-17
+
+
+STEP 3: SCHEDULES AUTO-UPDATE
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                            EMPLOYEE VIEWS                                    │
+├─────────────────────────────────────────────────────────────────────────────┤
+│  Employee Schedule Page                                                      │
+│  ┌────────────────────────────────────────────────────────────────────┐    │
+│  │ Date       Day      Shift Schedule          Status                 │    │
+│  │ Apr 15  Monday    Paid Leave (8 hours)    🏖️ PAID LEAVE [Purple] │    │
+│  │ Apr 16  Tuesday   Paid Leave (8 hours)    🏖️ PAID LEAVE [Purple] │    │
+│  │ Apr 17  Wednesday Paid Leave (8 hours)    🏖️ PAID LEAVE [Purple] │    │
+│  └────────────────────────────────────────────────────────────────────┘    │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                         ADMIN/SUPER ADMIN VIEWS                              │
+├─────────────────────────────────────────────────────────────────────────────┤
+│  Team Schedule Grid                                                          │
+│  ┌────────────────────────────────────────────────────────────────────┐    │
+│  │         │ John Doe  │ Jane Smith │ Bob Wilson │                    │    │
+│  │ Apr 15  │ ┌────────┐│ ┌────────┐ │ Working    │                    │    │
+│  │         │ │Paid Lv ││ │Paid Lv │ │ 8am-5pm    │                    │    │
+│  │         │ │8 Hours ││ │8 Hours │ │            │                    │    │
+│  │         │ └────────┘│ └────────┘ │            │  [Yellow cells]    │    │
+│  │         │  [Yellow] │  [Yellow]  │            │                    │    │
+│  └────────────────────────────────────────────────────────────────────┘    │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+
+DATA STORAGE STRUCTURE
+┌─────────────────────────────────────────────────────────────────────────────┐
+│  KV Store                                                                    │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                                                                              │
+│  Attendance Records:                                                         │
+│  ┌───────────────────────────────────────────────────────────────┐         │
+│  │ Key: attendance:EMP-001:paid-leave:1712430000000:0           │         │
+│  │ Value: {                                                       │         │
+│  │   employee_number: "EMP-001",                                 │         │
+│  │   action: "PAID_LEAVE",                                       │         │
+│  │   type: "PAID_LEAVE",                                         │         │
+│  │   timestamp: "2026-04-15T08:00:00.000Z",                     │         │
+│  │   status: "paid_leave",                                       │         │
+│  │   hours_worked: 8,                                            │         │
+│  │   leave_request_id: "uuid-abc-123"                           │         │
+│  │ }                                                              │         │
+│  └───────────────────────────────────────────────────────────────┘         │
+│                                                                              │
+│  Schedule Entries: 🆕 NEW                                                   │
+│  ┌───────────────────────────────────────────────────────────────┐         │
+│  │ Key: schedule:EMP-001:2026-04-15                              │         │
+│  │ Value: {                                                       │         │
+│  │   employee_number: "EMP-001",                                 │         │
+│  │   schedule_date: "2026-04-15",                                │         │
+│  │   shift_start: null,                                          │         │
+│  │   shift_end: null,                                            │         │
+│  │   is_day_off: false,                                          │         │
+│  │   is_paid_leave: true,    ← KEY FLAG!                        │         │
+│  │   leave_request_id: "uuid-abc-123",                          │         │
+│  │   user_type: "employee"                                       │         │
+│  │ }                                                              │         │
+│  └───────────────────────────────────────────────────────────────┘         │
+│                                                                              │
+│  Leave Balance:                                                              │
+│  ┌───────────────────────────────────────────────────────────────┐         │
+│  │ Table: employees                                               │         │
+│  │ Column: leave_balance                                          │         │
+│  │ Before: 12 days  →  After: 9 days                            │         │
+│  └───────────────────────────────────────────────────────────────┘         │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+
+FRONTEND DETECTION LOGIC
+┌─────────────────────────────────────────────────────────────────────────────┐
+│  How Frontend Detects Paid Leave                                            │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                                                                              │
+│  Priority 1: Check Schedule Entry                                           │
+│  ┌─────────────────────────────────────────────────────────────┐           │
+│  │ if (schedule.is_paid_leave === true) {                      │           │
+│  │   // Show paid leave indicator                              │           │
+│  │   displayPaidLeave();                                        │           │
+│  │ }                                                             │           │
+│  └─────────────────────────────────────────────────────────────┘           │
+│                                                                              │
+│  Priority 2: Fallback to Attendance Records                                 │
+│  ┌─────────────────────────────────────────────────────────────┐           │
+│  │ const paidLeaveRecord = attendanceRecords.find(record =>    │           │
+│  │   record.type === 'PAID_LEAVE' &&                           │           │
+│  │   record.date === scheduleDate                              │           │
+│  │ );                                                            │           │
+│  │                                                               │           │
+│  │ if (paidLeaveRecord) {                                       │           │
+│  │   displayPaidLeave();                                        │           │
+│  │ }                                                             │           │
+│  └─────────────────────────────────────────────────────────────┘           │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+
+COLOR SCHEME
+┌─────────────────────────────────────────────────────────────────────────────┐
+│  Visual Indicators by Role                                                   │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                                                                              │
+│  Employee View:                                                              │
+│  ┌──────────────────────────────────────┐                                  │
+│  │ 🏖️ PAID LEAVE                        │  Purple (#8B5CF6)              │
+│  │ Background: #F3E8FF                  │  Light purple background         │
+│  │ Border: #C4B5FD                      │  Purple border                   │
+│  │ Text: #8B5CF6                        │  Purple text                     │
+│  └──────────────────────────────────────┘                                  │
+│                                                                              │
+│  Admin/Super Admin View:                                                     │
+│  ┌──────────────────────────────────────┐                                  │
+│  │     Paid Leave                       │  Yellow gradient                 │
+│  │     8 Hours                          │  (yellow-50 → yellow-100)       │
+│  │                                      │  Border: yellow-200              │
+│  │  Background gradient from            │  Text: yellow-900 / yellow-600   │
+│  │  #FFFBEB to #FEF3C7                 │                                  │
+│  └──────────────────────────────────────┘                                  │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+
+COMPLETE SYSTEM STATUS
+┌─────────────────────────────────────────────────────────────────────────────┐
+│  ✅ Fully Integrated Paid Leave System                                      │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                                                                              │
+│  ✅ Backend creates attendance records                                      │
+│  ✅ Backend creates schedule entries                                        │
+│  ✅ Backend updates leave balance                                           │
+│  ✅ Employee schedule shows purple badges                                   │
+│  ✅ Admin schedule shows yellow cells                                       │
+│  ✅ Super admin schedule shows yellow cells                                 │
+│  ✅ Dual detection (schedule flag + attendance fallback)                    │
+│  ✅ Audit trail with leave request ID                                       │
+│  ✅ Read-only paid leave entries                                            │
+│  ✅ Responsive across all devices                                           │
+│                                                                              │
+│  🎉 APPROVED LEAVE AUTOMATICALLY MARKED IN SCHEDULES!                       │
+└─────────────────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## Quick Legend
+
+| Symbol | Meaning |
+|--------|---------|
+| ┌─┐    | Container/Box |
+| │      | Vertical line |
+| ├─┤    | Divider |
+| →      | Flow direction |
+| ▼      | Step progression |
+| ✅     | Completed/Working |
+| 🆕     | New feature |
+| 🏖️     | Paid leave indicator |
+
+---
+
+**Save this diagram for reference when explaining the system!**

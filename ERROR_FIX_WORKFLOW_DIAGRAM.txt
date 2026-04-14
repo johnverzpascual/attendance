@@ -1,0 +1,285 @@
+═══════════════════════════════════════════════════════════════════
+                    🔧 ERROR FIX WORKFLOW DIAGRAM
+═══════════════════════════════════════════════════════════════════
+
+┌─────────────────────────────────────────────────────────────────┐
+│                          STEP 1: DATABASE FIX                   │
+└─────────────────────────────────────────────────────────────────┘
+
+    Open Supabase Dashboard
+            ↓
+    Click "SQL Editor"
+            ↓
+    Click "New Query"
+            ↓
+    Copy /FIX_ATTENDANCE_ERROR_COMPLETE.sql
+            ↓
+    Paste into editor
+            ↓
+    Click "RUN" button
+            ↓
+    ┌───────────────────────────────────┐
+    │ ✅ DATABASE FIX COMPLETED!        │
+    │                                   │
+    │ • Attendance table created        │
+    │ • RLS disabled                    │
+    │ • Indexes added                   │
+    │ • Foreign keys fixed              │
+    └───────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────┐
+│                      STEP 2: VERIFY DATABASE                    │
+└─────────────────────────────────────────────────────────────────┘
+
+    Copy /TEST_DATABASE_QUICK.sql
+            ↓
+    Paste in SQL Editor
+            ↓
+    Click "RUN"
+            ↓
+    ┌───────────────────────────────────┐
+    │ Review Test Results:              │
+    │                                   │
+    │ ✅ TEST 1: Table exists           │
+    │ ✅ TEST 2: Columns correct        │
+    │ ✅ TEST 3: RLS disabled           │
+    │ ✅ TEST 4: Can query data         │
+    │ ✅ TEST 5: Foreign keys OK        │
+    │ ✅ TEST 6: Indexes created        │
+    │ ✅ TEST 7: Sample query works     │
+    │ ✅ TEST 8: Related tables exist   │
+    └───────────────────────────────────┘
+            ↓
+    All tests pass? → Continue to Step 3
+    Any test fails? → Fix indicated in test message
+
+┌─────────────────────────────────────────────────────────────────┐
+│                    STEP 3: CLEAR BROWSER CACHE                  │
+└─────────────────────────────────────────────────────────────────┘
+
+    Press Ctrl+Shift+Delete (or Cmd+Shift+Delete on Mac)
+            ↓
+    Select "Cached images and files"
+            ↓
+    Click "Clear data"
+            ↓
+    Close settings
+            ↓
+    ┌───────────────────────────────────┐
+    │ ✅ CACHE CLEARED                  │
+    └───────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────┐
+│                 STEP 4: TEST IN APPLICATION                     │
+└─────────────────────────────────────────────────────────────────┘
+
+    Refresh the application (Ctrl+R or Cmd+R)
+            ↓
+    Open Browser Console (F12)
+            ↓
+    Log in as Super Admin or Admin
+            ↓
+    Navigate to Members or My Team page
+            ↓
+    Click 📅 button on any employee
+            ↓
+    ┌───────────────────────────────────────────────────────────┐
+    │ Watch Console for Logs:                                   │
+    │                                                           │
+    │ 📊 [SuperAdmin] Fetching attendance for: EMP-1001         │
+    │ 📊 Found 15 attendance records for EMP-1001               │
+    │ ✅ Loaded 10 attendance records with leave details        │
+    └───────────────────────────────────────────────────────────┘
+            ↓
+    ┌───────────────────────────────────┐
+    │ Check Toast Notification:         │
+    │                                   │
+    │ 🎉 "Loaded 15 attendance records" │
+    └───────────────────────────────────┘
+
+═══════════════════════════════════════════════════════════════════
+                         📊 POSSIBLE OUTCOMES
+═══════════════════════════════════════════════════════════════════
+
+OUTCOME 1: SUCCESS WITH DATA
+─────────────────────────────
+Console:
+  📊 Fetching attendance for: EMP-1001
+  📊 Found 15 attendance records
+  ✅ Loaded 10 attendance records
+
+Toast:
+  🎉 "Loaded 15 attendance records"
+
+Screen:
+  ┌──────────────────────────────────────┐
+  │ Attendance History                   │
+  ├──────────────────────────────────────┤
+  │ Apr 6, 2026  | 08:30 AM | 05:00 PM   │
+  │ Apr 5, 2026  | 08:00 AM | 05:00 PM   │
+  │ Apr 4, 2026  | 09:15 AM | 05:00 PM   │
+  │ ...                                  │
+  └──────────────────────────────────────┘
+
+Result: ✅ EVERYTHING WORKING!
+
+─────────────────────────────────────────────────────────────────
+
+OUTCOME 2: SUCCESS BUT NO DATA
+────────────────────────────────
+Console:
+  📊 Fetching attendance for: EMP-1002
+  📊 Found 0 attendance records
+  ℹ️ No attendance records found
+
+Toast:
+  ℹ️ "No attendance records found for this member"
+
+Screen:
+  ┌──────────────────────────────────────┐
+  │ Attendance History                   │
+  ├──────────────────────────────────────┤
+  │ No attendance records found          │
+  │                                      │
+  │ This employee hasn't checked in yet. │
+  └──────────────────────────────────────┘
+
+Result: ✅ NORMAL (employee has no attendance yet)
+
+Action: Create attendance via Kiosk Mode
+
+─────────────────────────────────────────────────────────────────
+
+OUTCOME 3: DATABASE ERROR
+──────────────────────────
+Console:
+  📊 Fetching attendance for: EMP-1003
+  ❌ Error checking attendance table: [error]
+     Error details: {
+       "message": "permission denied for table attendance",
+       "code": "42501"
+     }
+
+Toast:
+  ❌ "Database error: permission denied for table attendance"
+
+Screen:
+  [Attendance section doesn't expand or shows empty]
+
+Result: ❌ DATABASE ISSUE DETECTED
+
+Action: 
+  1. Check error code:
+     • 42P01 = Table doesn't exist → Run CREATE TABLE
+     • 42501 = Permission denied → Disable RLS
+     • 23503 = Foreign key error → Fix foreign key
+     
+  2. Run fix:
+     ALTER TABLE attendance DISABLE ROW LEVEL SECURITY;
+     
+  3. Re-test
+
+═══════════════════════════════════════════════════════════════════
+                    🔍 TROUBLESHOOTING DECISION TREE
+═══════════════════════════════════════════════════════════════════
+
+Error appears in console?
+│
+├─ NO → Check if Supabase is configured
+│       Check /utils/supabase/info.tsx
+│       Verify project ID and anon key
+│
+└─ YES → What error code?
+         │
+         ├─ 42P01 (table doesn't exist)
+         │   └─→ Run /FIX_ATTENDANCE_ERROR_COMPLETE.sql
+         │
+         ├─ 42501 (permission denied)
+         │   └─→ ALTER TABLE attendance DISABLE ROW LEVEL SECURITY;
+         │
+         ├─ 23503 (foreign key violation)
+         │   └─→ Fix foreign key section in SQL script
+         │
+         ├─ 23505 (duplicate key)
+         │   └─→ Normal - record already exists for that date
+         │
+         └─ Other error
+             └─→ Copy full error details
+                 Check /ERROR_FIX_GUIDE_APRIL_6.md
+                 Run test queries manually in Supabase
+
+═══════════════════════════════════════════════════════════════════
+                    📞 QUICK HELP COMMANDS
+═══════════════════════════════════════════════════════════════════
+
+In Supabase SQL Editor:
+
+Check if table exists:
+  SELECT * FROM attendance LIMIT 1;
+
+Check RLS status:
+  SELECT rowsecurity FROM pg_tables WHERE tablename = 'attendance';
+
+Count attendance records:
+  SELECT COUNT(*) FROM attendance;
+
+Check specific employee:
+  SELECT * FROM attendance 
+  WHERE employee_number = 'EMP-1001' 
+  ORDER BY attendance_date DESC;
+
+Disable RLS if needed:
+  ALTER TABLE attendance DISABLE ROW LEVEL SECURITY;
+
+═══════════════════════════════════════════════════════════════════
+                    ⚡ QUICK FIX CHECKLIST
+═══════════════════════════════════════════════════════════════════
+
+Pre-Fix:
+  [ ] Located /FIX_ATTENDANCE_ERROR_COMPLETE.sql
+  [ ] Supabase Dashboard open
+  [ ] SQL Editor ready
+
+Running Fix:
+  [ ] Copied SQL script
+  [ ] Pasted in SQL Editor
+  [ ] Clicked RUN
+  [ ] Saw success message
+
+Verification:
+  [ ] Ran /TEST_DATABASE_QUICK.sql
+  [ ] All tests passed (✅)
+  [ ] No failed tests (❌)
+
+Testing:
+  [ ] Cleared browser cache
+  [ ] Refreshed application
+  [ ] Opened browser console (F12)
+  [ ] Tested attendance fetching
+  [ ] Saw detailed console logs
+  [ ] Toast notifications appeared
+
+Success Indicators:
+  [ ] Specific error messages (not generic)
+  [ ] Console shows emoji indicators (📊, ✅, ❌)
+  [ ] Toast shows specific messages
+  [ ] Attendance displays when data exists
+  [ ] "No records" message when no data (not error)
+
+═══════════════════════════════════════════════════════════════════
+                    🎯 REMEMBER
+═══════════════════════════════════════════════════════════════════
+
+The 403 deployment error is HARMLESS!
+  ↓
+It's trying to deploy a disabled edge function
+  ↓
+The app works fine without edge functions
+  ↓
+Focus on fixing the attendance fetching error
+  ↓
+That's the one that affects users
+
+═══════════════════════════════════════════════════════════════════
+Status: ✅ Fix Ready to Deploy | Date: April 6, 2026
+═══════════════════════════════════════════════════════════════════
